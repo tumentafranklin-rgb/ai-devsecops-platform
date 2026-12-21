@@ -1,0 +1,4 @@
+.env
+data/sentinel-store.json
+data/*.local.json
+npm-debug.log*

@@ -1,0 +1,13 @@
+{
+  "name": "sentinel-ai-devsecops",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local-first AI DevSecOps platform MVP with secure GitHub webhook ingestion.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check app.js && node --check server.js && node --check scripts/send-sample-webhook.js",
+    "test": "node --test test/server.test.js",
+    "sample:webhook": "node scripts/send-sample-webhook.js"
+  }
+}
