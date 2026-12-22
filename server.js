@@ -12,7 +12,7 @@ const staticFiles = { '/': 'index.html', '/index.html': 'index.html', '/styles.c
 const contentTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
 function now() { return new Date().toISOString(); }
-function defaultStore() { return { repositories: [], findings: [], deliveries: [], audit: [] }; }
+function defaultStore() { return { pipelineRuns: [], repositories: [], findings: [], deliveries: [], audit: [] }; }
 function ensureStore() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   if (!fs.existsSync(STORE_PATH)) fs.writeFileSync(STORE_PATH, JSON.stringify(defaultStore(), null, 2));
@@ -88,6 +88,27 @@ function audit(store, title, detail, event, deliveryId) {
   store.audit = store.audit.slice(0, 100);
 }
 function ingestGithubEvent(store, event, payload, deliveryId) {
+  if (event === 'workflow_run') {
+    const run = payload.workflow_run;
+    const repo = payload.repository?.full_name;
+    if (!repo || !Number.isSafeInteger(run?.id) || !Number.isFinite(Date.parse(run.updated_at)) ||
+        !/^[a-f0-9]{40}$/i.test(run.head_sha)) return;
+    const runs = store.pipelineRuns ??= [];
+    const attempt = run.run_attempt || 1;
+    const updated = Date.parse(run.updated_at);
+    const index = runs.findIndex(item => item.id === run.id && item.repo === repo);
+    if (index >= 0) {
+      const old = runs[index];
+      if (attempt < old.attempt || (attempt === old.attempt &&
+          (updated < old.updated || old.status === 'completed' ||
+           (old.status === 'in_progress' && run.status === 'queued')))) return;
+      runs.splice(index, 1);
+    }
+    runs.push({ id: run.id, repo, attempt, updated, sha: run.head_sha,
+      branch: run.head_branch, name: run.name, status: run.status, conclusion: run.conclusion });
+    runs.sort((a, b) => b.updated - a.updated);
+    store.pipelineRuns = runs.slice(0, 500);
+  }
   if (payload.repository) upsertRepository(store, repositoryFromPayload(payload));
   if (event === 'installation_repositories') {
     const repos = [...(payload.repositories_added || []), ...(payload.repositories || [])];
@@ -103,17 +124,126 @@ function ingestGithubEvent(store, event, payload, deliveryId) {
   if (event === 'ping') { audit(store, 'GitHub webhook verified', 'GitHub delivered a ping event successfully.', event, deliveryId); return; }
   audit(store, `GitHub ${event} event received`, `Received action: ${payload.action || 'none'}.`, event, deliveryId);
 }
-function dashboard(store) { return { repositories: store.repositories, findings: store.findings, audit: store.audit, integration: { provider: 'github', connected: store.repositories.length > 0, webhookConfigured: Boolean(process.env.GITHUB_WEBHOOK_SECRET), repositoryCount: store.repositories.length, findingCount: store.findings.filter(item => item.status !== 'Resolved').length } }; }
+function dashboard(store) { return { pipelineRuns: store.pipelineRuns, repositories: store.repositories, findings: store.findings, audit: store.audit, integration: { provider: 'github', connected: store.repositories.length > 0, webhookConfigured: Boolean(process.env.GITHUB_WEBHOOK_SECRET), repositoryCount: store.repositories.length, findingCount: store.findings.filter(item => item.status !== 'Resolved').length } }; }
 function serveStatic(res, pathname) {
   const filename = staticFiles[pathname]; if (!filename) return false;
   const filePath = path.join(ROOT, filename);
   res.writeHead(200, { 'content-type': contentTypes[path.extname(filename)], 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
   fs.createReadStream(filePath).pipe(res); return true;
 }
+function localIntent(question) {
+  return new Promise(resolve => {
+    const request = http.request({socketPath:'/run/sentinel-intent/intent.sock', method:'POST', signal:AbortSignal.timeout(60000)}, response => {
+      let label = '';
+      response.on('data', chunk => label += chunk);
+      response.on('error', () => resolve(null));
+      response.on('end', () => resolve(response.statusCode === 200 && ['summary','fix','release','other'].includes(label) ? label : null));
+    });
+    request.on('error', () => resolve(null));
+    request.end(question);
+  });
+}
+
+async function copilot(req,res) {
+  if (req.headers['content-type'] !== 'application/json') return respond(res,415,{error:'JSON required'});
+  let q;
+  try { q = JSON.parse(await readRawBody(req)).question; } catch {}
+  if (typeof q !== 'string' || !q.trim() || q.length > 500) return respond(res,400,{error:'Enter 1–500 characters.'});
+  let report, reportBytes;
+  const reportPath = path.join(DATA_DIR,'reports.json');
+  try {
+    reportBytes = fs.readFileSync(reportPath);
+    report = JSON.parse(reportBytes.toString('utf8'));
+    if (!Array.isArray(report.rows) || !report.run || !Array.isArray(report.missing)) throw Error();
+  } catch { return respond(res,503,{error:'No usable scanner report. Check the import before making decisions.'}); }
+  const {rows,run,missing,security} = report;
+
+  const verified = (
+    report.stale === false &&
+    missing.length === 0 &&
+    security?.verification_status === 'VERIFIED_LAB_EVIDENCE' &&
+    security?.evidence_integrity_verified === true &&
+    security?.policy_recomputed === true &&
+    security?.production_authorization_enabled === false &&
+    security?.release_authorized === false &&
+    ['PASS','REVIEW','BLOCK'].includes(security?.policy?.decision)
+  );
+
+  if (!verified) {
+    return respond(res,503,{
+      intent:null,
+      decision:'BLOCK',
+      release_authorized:false,
+      error:'Evidence unavailable, stale or invalid. Copilot guidance blocked.'
+    });
+  }
+
+  const intent = await localIntent(q);
+
+  try {
+    if (!reportBytes.equals(fs.readFileSync(reportPath))) {
+      throw Error('Evidence changed');
+    }
+  } catch {
+    return respond(res,503,{
+      intent:null,
+      decision:'BLOCK',
+      release_authorized:false,
+      error:'Evidence changed during inference. Retry after verification.'
+    });
+  }
+  const code = q.match(/\b(?:CVE-\d{4}-\d+|CKV[\w_]+)\b/i)?.[0]?.toUpperCase();
+  const severity = q.match(/\b(critical|high|medium|low)\b/i)?.[0]?.toUpperCase();
+  const matched = rows.filter(r => (!code || r.code === code) && (!severity || r.severity === severity));
+  const lines = [intent ? 'Qwen3 · '+intent : 'Model unavailable or invalid reply · report only',
+    'Run '+run.id+' · '+run.branch+' · '+String(run.sha).slice(0,12)+' · '+run.conclusion];
+  lines.push('Evidence: VERIFIED_LAB_EVIDENCE');
+  lines.push('External policy decision: '+security.policy.decision);
+  lines.push('Policy recomputation: Verified');
+  lines.push('Release authorization: NOT AUTHORIZED');
+  lines.push('Provenance authentication: Not established');
+  if (intent === 'other' && !code) lines.push('Ask about scanner findings, remediation or workflow status.');
+  else {
+    lines.push(matched.length+' matching rows out of '+rows.length+' · '+new Set(matched.map(r=>r.code)).size+' distinct IDs');
+    if (intent === 'release') lines.push('Workflow status alone cannot establish release approval. Review the configured gates and outstanding findings.');
+    if (!matched.length) lines.push('No matching evidence in this import. Check scan coverage.');
+    for (const row of matched.slice(0,3)) {
+      lines.push([row.tool,row.severity,row.code,row.target].join(' · ')+' — '+row.title);
+      if (intent === 'fix' || code) lines.push('Report guidance — '+(row.fix || 'No fix recorded. Check the vendor advisory.'));
+    }
+    if (matched.length > 3) lines.push('Showing the first three. Open Findings for the full report.');
+    if (intent === 'fix' && matched.length) lines.push('Verify each change against the advisory or policy, test it in a pull request and rescan the updated artifact before review.');
+  }
+  return respond(res,200,{
+    intent,
+    decision:security.policy.decision,
+    release_authorized:false,
+    answer:lines.join('\n')
+  });
+}
+
 async function handler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (url.pathname === '/api/exceptions') {
+    const risk = require('./risk');
+    if (req.method === 'GET') {
+      try { return respond(res,200,risk.snapshot()); }
+      catch { return respond(res,503,{error:'Report unavailable. Local gate blocked.'}); }
+    }
+    return respond(res,403,{
+      error:'Local exception writes are disabled.',
+      authority:'external-policy-only',
+      release_authorized:false
+    });
+  }
+  if (req.method === 'POST' && url.pathname === '/api/copilot') return copilot(req,res);
   if (req.method === 'GET' && staticFiles[url.pathname]) { serveStatic(res, url.pathname); return; }
   if (req.method === 'GET' && url.pathname === '/api/health') { respond(res, 200, { status: 'ok', service: 'sentinel-github-ingestion', timestamp: now(), webhookSecretConfigured: Boolean(process.env.GITHUB_WEBHOOK_SECRET) }); return; }
+  if (req.method === 'GET' && url.pathname === '/api/reports') {
+    const file = path.join(DATA_DIR, 'reports.json');
+    if (!fs.existsSync(file)) return respond(res, 404, { error: 'No reports imported' });
+    return respond(res, 200, JSON.parse(fs.readFileSync(file, 'utf8')));
+  }
   if (req.method === 'GET' && url.pathname === '/api/dashboard') { respond(res, 200, dashboard(readStore())); return; }
   if (req.method === 'POST' && url.pathname === '/api/webhooks/github') {
     try {

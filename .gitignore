@@ -2,3 +2,19 @@
 data/sentinel-store.json
 data/*.local.json
 npm-debug.log*
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Local credentials and runtime data
+.env
+.env.*
+!.env.example
+data/
+*.pem
+*.key
+*.sock
+
+# Local dependencies and logs
+node_modules/
+*.log

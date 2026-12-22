@@ -11,14 +11,14 @@ POST https://YOUR-PUBLIC-HOST/api/webhooks/github
 Copy the environment template and create a high-entropy secret. Do **not** commit the resulting `.env` file.
 
 ```bash
-cd /home/frank/.cline/data/workspaces/chat/ai-devsecops-platform
+# Run from the dashboard repository root
 cp .env.example .env
 ```
 
-For local use, export the values before starting the service (the dependency-free prototype does not load `.env` automatically):
+For local use, export the values before starting the service (the dependency-free dashboard does not load `.env` automatically):
 
 ```bash
-export GITHUB_WEBHOOK_SECRET='use-a-long-random-value'
+export GITHUB_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 export PORT=4173
 npm start
 ```
@@ -83,3 +83,26 @@ The sample sends a correctly signed `secret_scanning_alert`. Refresh the dashboa
 - Encrypt all integration credentials with a managed key service.
 - Add replay windows, delivery retention, structured logs, monitoring, and alerts.
 - Add authentication/RBAC before exposing the dashboard beyond local development.
+
+## Hardened deployment boundary
+
+The hardened Sentinel release candidate listens on localhost
+port 18084. The original webhook receiver on port 18082
+was preserved during the deployment exercise.
+
+The original GitHub App integration has not been migrated
+to the hardened candidate.
+
+Webhook authentication does not authenticate dashboard users.
+
+Do not expose the dashboard directly to the public internet
+without appropriate authentication and access controls.
+
+Imported workflow evidence is subject to artifact integrity
+verification and external policy recomputation.
+
+The dashboard and AI Copilot cannot authorize production
+releases or approve local risk exceptions.
+
+See [Security model](security-model.md) and
+[Operations runbook](operations-runbook.md).

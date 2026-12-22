@@ -1,42 +1,14 @@
-const findings = [
-  { severity: 'critical', title: 'Exposed Stripe live secret key', repo: 'payments-api', path: 'config/production.env', owner: 'JD', ownerName: 'Jordan Diaz', score: '9.8', status: 'Open' },
-  { severity: 'critical', title: 'SQL injection in customer lookup', repo: 'identity-service', path: 'src/users/search.ts:84', owner: 'SL', ownerName: 'Sarah Lin', score: '9.4', status: 'In progress' },
-  { severity: 'critical', title: 'Public S3 bucket permits object listing', repo: 'infra-live', path: 'terraform/storage.tf:42', owner: 'MK', ownerName: 'Maya Kim', score: '9.1', status: 'Open' },
-  { severity: 'high', title: 'Known vulnerable dependency: lodash', repo: 'web-platform', path: 'package-lock.json', owner: 'FM', ownerName: 'Frank Murphy', score: '8.1', status: 'Open' },
-  { severity: 'high', title: 'Missing rate limit on password reset', repo: 'identity-service', path: 'src/auth/reset.ts:27', owner: 'SL', ownerName: 'Sarah Lin', score: '7.8', status: 'Accepted risk' },
-  { severity: 'high', title: 'Container runs as root', repo: 'payments-api', path: 'Dockerfile:18', owner: 'JD', ownerName: 'Jordan Diaz', score: '7.5', status: 'Open' },
-  { severity: 'medium', title: 'Security header is not configured', repo: 'web-platform', path: 'nginx.conf:12', owner: 'FM', ownerName: 'Frank Murphy', score: '5.7', status: 'Open' },
-  { severity: 'medium', title: 'IAM role has broad read access', repo: 'infra-live', path: 'terraform/roles.tf:66', owner: 'MK', ownerName: 'Maya Kim', score: '5.3', status: 'In progress' }
-];
+const findings = [];
 
-const pipelineRuns = [
-  ['payments-api', 'main', '8 minutes ago', '12 / 12 checks passed', 'Passed', 'success'],
-  ['web-platform', 'release/2.8', '32 minutes ago', '11 / 12 checks passed', 'Review needed', 'warning'],
-  ['identity-service', 'main', '1 hour ago', '12 / 12 checks passed', 'Passed', 'success'],
-  ['infra-live', 'production', '3 hours ago', '10 / 12 checks passed', 'Blocked', 'warning']
-];
+const assets = [];
 
-const assets = [
-  ['payments-api', 'Node.js · Production', 'Critical', '12 controls passing', '2 open findings'],
-  ['web-platform', 'React · Production', 'High', '11 controls passing', '5 open findings'],
-  ['identity-service', 'TypeScript · Production', 'Critical', '12 controls passing', '4 open findings'],
-  ['infra-live', 'Terraform · Production', 'High', '10 controls passing', '6 open findings'],
-  ['event-worker', 'Python · Staging', 'Low', '12 controls passing', '0 open findings'],
-  ['mobile-gateway', 'Go · Production', 'Medium', '12 controls passing', '1 open finding']
-];
-
-const policies = [
-  ['Production deployment guardrail', 'Blocks production deployment when critical findings are unresolved.', 'Applies to 4 production environments', true],
-  ['Secrets prevention', 'Prevents commits containing identifiable credentials and access tokens.', 'Applies to all repositories', true],
-  ['Approved dependency sources', 'Restricts packages to trusted registries and approved licenses.', 'Applies to 6 repositories', true],
-  ['Infrastructure least privilege', 'Flags IAM permissions broader than required by declared workload.', 'Applies to Terraform projects', false]
-];
+const policies = [];
 
 const integrations = [
   ['GitHub', 'Source control', 'Pull request checks, code scanning, and repository events.', '◆', false],
-  ['Jira', 'Work management', 'Create and synchronize remediation tickets with ownership.', '▣', true],
-  ['Slack', 'Collaboration', 'Route critical alerts and approval requests to on-call channels.', '◉', true],
-  ['AWS', 'Cloud platform', 'Continuously assess cloud configuration and IAM posture.', '☁', true],
+  ['Jira', 'Work management', 'Create and synchronize remediation tickets with ownership.', '▣', false],
+  ['Slack', 'Collaboration', 'Route critical alerts and approval requests to on-call channels.', '◉', false],
+  ['AWS', 'Cloud platform', 'Continuously assess cloud configuration and IAM posture.', '☁', false],
   ['Snyk', 'Security scanner', 'Bring dependency and container intelligence into one view.', 'S', false],
   ['ServiceNow', 'IT service management', 'Send compliance evidence and exception workflows.', 'N', false]
 ];
@@ -54,15 +26,90 @@ function findingMarkup(f, table = false) {
     ${table ? `<span class="status-mini">${f.status}</span>` : ''}
   </div>`;
 }
-function renderFindings(items = findings) {
-  document.querySelector('#priority-findings').innerHTML = findings.slice(0, 3).map(f => findingMarkup(f)).join('');
-  document.querySelector('#all-findings').innerHTML = `<div class="finding-row header"><div></div><div>Finding</div><div>Repository</div><div>Owner</div><div>Risk</div><div>Status</div></div>${items.map(f => findingMarkup(f, true)).join('')}`;
+function renderFindings() {
+  const list = document.querySelector('#priority-findings');
+  list.replaceChildren();
+
+  if (!findings.length) {
+    list.textContent = 'No GitHub security findings imported. This does not establish a clean scan.';
+    return;
+  }
+
+  for (const finding of findings.slice(0, 3)) {
+    const row = document.createElement('div');
+    row.className = 'finding-row';
+
+    const title = document.createElement('b');
+    title.textContent = String(finding.title || 'Unknown finding');
+
+    const details = document.createElement('p');
+    details.textContent = [
+      finding.severity,
+      finding.repo,
+      finding.path
+    ].filter(Boolean).join(' · ');
+
+    row.append(title, details);
+    list.append(row);
+  }
 }
-function renderPipelines() {
-  document.querySelector('#pipeline-runs').innerHTML = pipelineRuns.map(([repo, branch, time, checks, status, type]) => `<div class="run"><span class="run-icon ${type === 'warning' ? 'warn' : ''}">${type === 'warning' ? '!' : '✓'}</span><div><b>${repo}</b><small class="mono">${branch}</small></div><div><b>${checks}</b><small>Security controls</small></div><div><b>${time}</b><small>Most recent run</small></div><span class="pill ${type === 'warning' ? 'warning' : 'success'}">● ${status}</span></div>`).join('');
+function renderPipelines(runs, message = 'Loading GitHub Actions…') {
+  const list = document.querySelector('#pipeline-runs');
+  const counts = runs ? [runs.length, ...['success', 'failure'].map(value =>
+    runs.filter(run => run.conclusion === value).length)] : ['—', '—', '—'];
+  document.querySelectorAll('.pipeline-kpis strong').forEach((el, i) => el.textContent = counts[i]);
+  list.textContent = runs ? (runs.length ? '' : 'No GitHub Actions runs received yet.') : message;
+  for (const run of runs || []) {
+    const row = document.createElement('div');
+    row.className = 'run';
+    row.innerHTML = '<span class="run-icon"></span><div><b></b><small></small></div><div><b></b><small class="mono"></small></div><div><time></time><small></small></div><span class="pill"></span>';
+    const values = ['#', run.repo, run.branch || '—', run.name || 'Workflow', run.sha.slice(0, 12),
+      new Date(run.updated).toLocaleString(), 'Attempt ' + run.attempt, run.conclusion || run.status];
+    row.querySelectorAll('span,b,small,time').forEach((el, i) => el.textContent = values[i]);
+    row.querySelector('.mono').title = run.sha;
+    if (run.conclusion) row.lastElementChild.classList.add(run.conclusion === 'success' ? 'success' : 'warning');
+    list.append(row);
+  }
+}
+
+async function refreshRuns() {
+  try {
+    const response = await fetch('/api/dashboard', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error();
+    const { pipelineRuns } = await response.json();
+    if (!Array.isArray(pipelineRuns)) throw new Error();
+    renderPipelines(pipelineRuns);
+  } catch {
+    renderPipelines(null, 'Pipeline data unavailable. Retrying in 30 seconds.');
+  } finally {
+    setTimeout(refreshRuns, 30000);
+  }
 }
 function renderAssets() {
-  document.querySelector('#asset-grid').innerHTML = assets.map(([name, stack, risk, controls, open]) => `<article class="panel asset-card"><header><span class="integration-logo">◆</span><div><h2>${name}</h2><small>${stack}</small></div><span class="pill ${risk === 'Critical' ? 'warning' : 'success'}">${risk}</span></header><p>Continuously monitored source, dependencies, infrastructure, and deployment controls.</p><div class="asset-meta"><span><b>${controls}</b><br/>security controls</span><span><b>${open}</b><br/>requiring action</span></div></article>`).join('');
+  const grid = document.querySelector('#asset-grid');
+  grid.replaceChildren();
+
+  const repositories = githubDashboard?.repositories || [];
+
+  if (!repositories.length) {
+    grid.textContent = 'No repository inventory imported.';
+    return;
+  }
+
+  for (const repo of repositories) {
+    const card = document.createElement('article');
+    card.className = 'panel asset-card';
+
+    const title = document.createElement('h2');
+    title.textContent = String(repo.name || 'Unknown repository');
+
+    const detail = document.createElement('p');
+    detail.textContent = 'GitHub repository · Branch: '
+      + String(repo.defaultBranch || 'Unknown');
+
+    card.append(title, detail);
+    grid.append(card);
+  }
 }
 function renderPolicies() {
   document.querySelector('#policy-list').innerHTML = policies.map(([title, description, applies, enabled], index) => `<div class="policy-row"><span class="policy-symbol">⌘</span><div><b>${title}</b><p>${description}</p></div><span>${applies}</span><button class="toggle ${enabled ? 'on' : ''}" data-policy="${index}" aria-label="Toggle ${title}"><i></i></button></div>`).join('');
@@ -75,23 +122,45 @@ function renderIntegrations() {
   }).join('');
 }
 function renderAudit() {
-  const events = [['✓','AI remediation PR #482 merged into web-platform','Maya Kim approved and merged an AI-generated dependency upgrade.','Today, 09:28'],['⌁','Security scan completed for payments-api','12 controls evaluated; 1 critical secret exposure detected.','Today, 09:12'],['⌘','Production deployment guardrail updated','Sarah Lin required approval for accepted production risks.','Today, 08:37'],['↑','identity-service v2.14.0 approved','Release gate passed with all required security controls.','Yesterday, 16:42'],['◆','Repository infra-live connected','Terraform posture and least privilege scans have started.','Yesterday, 14:18']];
-  document.querySelector('#audit-list').innerHTML = events.map(([icon, title, desc, time]) => `<div class="audit-event"><span class="activity-icon policy">${icon}</span><div><b>${title}</b><p>${desc}</p></div><time>${time}</time></div>`).join('');
+  document.querySelector('#audit-list').textContent =
+    'Authenticated audit evidence is not available in this view.';
 }
 function showToast(message) { const toast = document.querySelector('#toast'); toast.textContent = message; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 3000); }
 function openModal(content) { const modal = document.querySelector('#modal'); document.querySelector('#modal-content').innerHTML = content; modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); }
 function closeModal() { const modal = document.querySelector('#modal'); modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); }
-function remediationModal() { openModal(`<span class="eyebrow">AI remediation plan</span><h2>Secure exposed Stripe live secret</h2><p>Sentinel prepared a low-risk, reviewable plan based on the repository’s policies and current pipeline context.</p><ol class="plan-steps"><li>Revoke and rotate the exposed Stripe live secret in the Stripe dashboard.</li><li>Replace the local environment value with a protected CI secret reference.</li><li>Remove the committed secret from Git history and enable push protection.</li><li>Run the payments-api verification pipeline and assign security review.</li></ol><div class="modal-actions"><button class="outline-button modal-cancel">Cancel</button><button class="primary-button" id="create-pr">Create remediation PR</button></div>`); }
-function scanModal() { openModal(`<span class="eyebrow">On-demand assessment</span><h2>Run a security scan</h2><p>Selecting a full scan will run secrets, SAST, dependency, container, IaC, and policy checks across all connected repositories.</p><div class="modal-actions"><button class="outline-button modal-cancel">Cancel</button><button class="primary-button" id="start-scan">Start full scan</button></div>`); }
-function respondToPrompt(prompt) {
+function remediationModal() { showToast('Automatic remediation is disabled. Review verified findings.'); }
+function scanModal() { showToast('Run security scans through GitHub Actions.'); }
+async function respondToPrompt(question) {
   const messages = document.querySelector('#chat-messages');
-  messages.insertAdjacentHTML('beforeend', `<div class="message user-message"><p>${prompt}</p></div>`);
-  const lower = prompt.toLowerCase();
-  let response = 'I can help investigate that. Based on the connected evidence, I recommend resolving critical issues before the next production release and assigning clear ownership for each remediation.';
-  if (lower.includes('critical') || lower.includes('payment')) response = 'The exposed Stripe live secret has a <b>9.8 risk score</b> because it exists in a production-tracked file. Revoke it immediately, replace it with a protected CI secret, then remove it from history. I can generate a remediation PR with the repository’s secret-handling policy attached.';
-  if (lower.includes('plan')) response = 'A prioritized plan is ready: <b>1)</b> rotate the Stripe key, <b>2)</b> fix the customer lookup SQL injection, <b>3)</b> restrict the public S3 bucket. This sequence removes the highest production blast radius first. <button class="text-button inline-remediate">Generate remediation PR →</button>';
-  if (lower.includes('blocking') || lower.includes('release')) response = 'The <code>web-platform</code> release is awaiting review because of a vulnerable lodash dependency. The production guardrail will also block <code>infra-live</code> until the public S3 configuration is remediated or an approved exception is recorded.';
-  setTimeout(() => { messages.insertAdjacentHTML('beforeend', `<div class="message assistant-message"><span>✦</span><p>${response}</p></div>`); messages.scrollTop = messages.scrollHeight; }, 400);
+  if (messages.dataset.busy) return;
+  messages.dataset.busy = 'true';
+  const controls = document.querySelectorAll('#ai-copilot button, #copilot-input');
+  controls.forEach(el => el.disabled = true);
+  function add(role, text) {
+    const box = document.createElement('div');
+    box.className = 'message '+role+'-message';
+    if (role === 'assistant') box.append('✦');
+    const p = document.createElement('p');
+    p.style.whiteSpace = 'pre-wrap';
+    p.style.overflowWrap = 'anywhere';
+    p.textContent = text;
+    box.append(p);
+    messages.append(box);
+    messages.scrollTop = messages.scrollHeight;
+    return p;
+  }
+  add('user', question);
+  const reply = add('assistant','Checking the imported report with local Qwen3…');
+  try {
+    const result = await fetch('/api/copilot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question}),signal:AbortSignal.timeout(65000)});
+    const data = await result.json();
+    reply.textContent = data.answer || data.error || 'No answer available.';
+  } catch { reply.textContent = 'Copilot unavailable. Open Findings to review the report.'; }
+  finally {
+    delete messages.dataset.busy;
+    controls.forEach(el => el.disabled = false);
+    reply.scrollIntoView({block:'nearest'});
+  }
 }
 function switchView(id) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active-view', v.id === id));
@@ -122,7 +191,7 @@ async function hydrateGithubData() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  renderFindings(); renderPipelines(); renderAssets(); renderPolicies(); renderIntegrations(); renderAudit();
+  renderFindings(); renderPipelines(); refreshRuns(); renderAssets(); renderPolicies(); renderIntegrations(); renderAudit();
   hydrateGithubData();
   const hash = location.hash.slice(1); if (hash && document.querySelector(`#${hash}.view`)) switchView(hash);
   document.querySelectorAll('[data-view-link]').forEach(link => link.addEventListener('click', e => { e.preventDefault(); switchView(link.dataset.viewLink); }));
@@ -130,23 +199,215 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-action="scan"]').forEach(button => button.addEventListener('click', scanModal));
   document.querySelectorAll('[data-action="remediate"]').forEach(button => button.addEventListener('click', remediationModal));
   document.querySelectorAll('[data-action="connect"]').forEach(button => button.addEventListener('click', () => switchView('integrations')));
-  document.querySelectorAll('[data-action="policy"]').forEach(button => button.addEventListener('click', () => showToast('Policy editor is ready for configuration.')));
-  document.querySelectorAll('[data-action="export"]').forEach(button => button.addEventListener('click', () => showToast('Evidence package queued for export.')));
+  document.querySelectorAll('[data-action="policy"]').forEach(button => button.addEventListener('click', () => showToast('Policies are managed by the external security authority.')));
+  document.querySelectorAll('[data-action="export"]').forEach(button => button.addEventListener('click', () => showToast('Local evidence export is not implemented.')));
   document.querySelector('.mobile-menu').addEventListener('click', () => document.querySelector('.sidebar').classList.toggle('open'));
-  document.querySelector('#finding-search').addEventListener('input', e => { const q = e.target.value.toLowerCase(); renderFindings(findings.filter(f => `${f.title} ${f.repo} ${f.status}`.toLowerCase().includes(q))); });
-  document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('.filter').forEach(b => b.classList.remove('active')); button.classList.add('active'); renderFindings(button.dataset.filter === 'all' ? findings : findings.filter(f => f.severity === button.dataset.filter)); }));
   document.querySelector('#copilot-form').addEventListener('submit', e => { e.preventDefault(); const input = document.querySelector('#copilot-input'); if (!input.value.trim()) return; respondToPrompt(input.value.trim()); input.value = ''; });
   document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => respondToPrompt(button.dataset.prompt)));
   document.addEventListener('click', e => {
     if (e.target.matches('.modal-close,.modal-cancel') || e.target.id === 'modal') closeModal();
-    if (e.target.id === 'start-scan') { closeModal(); showToast('Full security scan started across 6 assets.'); }
-    if (e.target.id === 'create-pr') { closeModal(); showToast('Remediation PR #483 created and assigned to Jordan Diaz.'); }
+    if (e.target.id === 'start-scan') { closeModal(); showToast('Run security scans through GitHub Actions.'); }
+    if (e.target.id === 'create-pr') { closeModal(); showToast('Automatic remediation PR creation is disabled.'); }
     if (e.target.matches('.inline-remediate')) remediationModal();
     const row = e.target.closest('[data-finding]'); if (row) remediationModal();
-    const toggle = e.target.closest('[data-policy]'); if (toggle) { toggle.classList.toggle('on'); showToast('Policy state updated.'); }
+    const toggle = e.target.closest('[data-policy]'); if (toggle) { showToast('External security policies are read-only.'); }
     const integration = e.target.closest('[data-integration]'); if (integration) {
       if (integration.dataset.integration === 'GitHub') openModal(`<span class="eyebrow">GitHub App integration</span><h2>Connect GitHub securely</h2><p>Configure a GitHub App with a webhook URL of <code>/api/webhooks/github</code>, set a high-entropy webhook secret in <code>GITHUB_WEBHOOK_SECRET</code>, and subscribe to installation repository, secret-scanning, and code-scanning events.</p><p>See <code>docs/github-app-setup.md</code> for the complete least-privilege setup and local delivery test.</p><div class="modal-actions"><button class="primary-button modal-cancel">Got it</button></div>`);
       else showToast(`${integration.dataset.integration} connection settings opened.`);
     }
   });
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  const get = id => document.getElementById(id);
+  const level = get('report-level'), search = get('finding-search'), list = get('all-findings');
+  let rows = [], scope = 'all', previous;
+
+  function renderSecurity(data) {
+    const security = data?.security;
+    const policy = security?.policy;
+    const counts = policy?.counts;
+
+    const verified = Boolean(
+      data?.stale === false &&
+      Array.isArray(data?.missing) &&
+      data.missing.length === 0 &&
+      security?.verification_status === 'VERIFIED_LAB_EVIDENCE' &&
+      security?.evidence_integrity_verified === true &&
+      security?.policy_recomputed === true &&
+      security?.release_authorized === false &&
+      security?.production_authorization_enabled === false &&
+      ['PASS', 'REVIEW', 'BLOCK'].includes(policy?.decision) &&
+      counts &&
+      ['CRITICAL', 'HIGH', 'fixable', 'unfixable'].every(
+        key => Number.isSafeInteger(counts[key]) && counts[key] >= 0
+      )
+    );
+
+    const set = (id, value) => {
+      const element = get(id);
+      if (element) element.textContent = String(value);
+    };
+
+    const decision = verified ? policy.decision : 'BLOCK';
+
+    const labels = {
+      PASS: 'PASS — Policy passed; release not authorized',
+      REVIEW: 'REVIEW — External review required',
+      BLOCK: 'BLOCK — Policy blocked release'
+    };
+
+    set('security-decision', verified
+      ? labels[decision]
+      : 'BLOCK — Evidence unavailable, stale or invalid');
+
+    get('security-decision').dataset.decision = decision;
+
+    set('security-critical', verified ? counts.CRITICAL : '—');
+    set('security-high', verified ? counts.HIGH : '—');
+    set('security-fixable', verified ? counts.fixable : '—');
+    set('security-unfixable', verified ? counts.unfixable : '—');
+
+    set('security-integrity',
+      'Evidence integrity: ' + (verified ? 'Verified' : 'Unverified'));
+
+    set('security-recomputed',
+      'Policy recomputation: ' + (verified ? 'Verified' : 'Unverified'));
+
+    set('security-authority', verified
+      ? 'External authority: v' + security.authority.policy_version
+        + ' · ' + security.authority.commit.slice(0,12)
+      : 'External authority: Unverified');
+
+    set('security-source', verified
+      ? 'Workflow: ' + security.source.workflow_run_id
+        + ' · Attempt ' + data.run.attempt
+        + ' · Source ' + security.source.commit.slice(0,12)
+      : 'Workflow evidence: Unavailable');
+
+    set('security-provenance',
+      'Provenance authentication: Not established');
+
+    set('security-release',
+      'Release authorization: NOT AUTHORIZED');
+  }
+
+  function renderSecurity(data) {
+    const security = data?.security;
+    const policy = security?.policy;
+    const counts = policy?.counts;
+
+    const verified = Boolean(
+      data?.stale === false &&
+      Array.isArray(data?.missing) &&
+      data.missing.length === 0 &&
+      security?.verification_status === 'VERIFIED_LAB_EVIDENCE' &&
+      security?.evidence_integrity_verified === true &&
+      security?.policy_recomputed === true &&
+      security?.release_authorized === false &&
+      security?.production_authorization_enabled === false &&
+      ['PASS', 'REVIEW', 'BLOCK'].includes(policy?.decision) &&
+      counts &&
+      ['CRITICAL', 'HIGH', 'fixable', 'unfixable'].every(
+        key => Number.isSafeInteger(counts[key]) && counts[key] >= 0
+      )
+    );
+
+    const set = (id, value) => {
+      const element = get(id);
+      if (element) element.textContent = String(value);
+    };
+
+    const decision = verified ? policy.decision : 'BLOCK';
+
+    const labels = {
+      PASS: 'PASS — Policy passed; release not authorized',
+      REVIEW: 'REVIEW — External review required',
+      BLOCK: 'BLOCK — Policy blocked release'
+    };
+
+    set('security-decision', verified
+      ? labels[decision]
+      : 'BLOCK — Evidence unavailable, stale or invalid');
+
+    get('security-decision').dataset.decision = decision;
+
+    set('security-critical', verified ? counts.CRITICAL : '—');
+    set('security-high', verified ? counts.HIGH : '—');
+    set('security-fixable', verified ? counts.fixable : '—');
+    set('security-unfixable', verified ? counts.unfixable : '—');
+
+    set('security-integrity',
+      'Evidence integrity: ' + (verified ? 'Verified' : 'Unverified'));
+
+    set('security-recomputed',
+      'Policy recomputation: ' + (verified ? 'Verified' : 'Unverified'));
+
+    set('security-authority', verified
+      ? 'External authority: v' + security.authority.policy_version
+        + ' · ' + security.authority.commit.slice(0,12)
+      : 'External authority: Unverified');
+
+    set('security-source', verified
+      ? 'Workflow: ' + security.source.workflow_run_id
+        + ' · Attempt ' + data.run.attempt
+        + ' · Source ' + security.source.commit.slice(0,12)
+      : 'Workflow evidence: Unavailable');
+
+    set('security-provenance',
+      'Provenance authentication: Not established');
+
+    set('security-release',
+      'Release authorization: NOT AUTHORIZED');
+  }
+  function draw() {
+    const query = search.value.trim().toLowerCase();
+    const shown = rows.filter(r => (scope === 'all' || r.tool === scope) &&
+      (!level.value || r.severity === level.value) && Object.values(r).join(' ').toLowerCase().includes(query));
+    get('report-status').textContent = 'Showing ' + shown.length + ' of ' + rows.length + ' findings';
+    list.replaceChildren();
+    for (const r of shown) {
+      const item = document.createElement('details');
+      item.innerHTML = '<summary><b></b><strong></strong><span></span><small></small></summary><p></p><p></p><p></p>';
+      const values = [r.tool,r.code,r.target,r.severity,r.title,r.location,r.fix];
+      item.querySelectorAll('b,strong,span,small,p').forEach((el,i) => el.textContent = values[i]);
+      list.append(item);
+    }
+  }
+  search.oninput = level.onchange = draw;
+  const buttons = document.querySelectorAll('[data-scope]');
+  buttons.forEach(btn => btn.onclick = () => {
+    scope = btn.dataset.scope;
+    buttons.forEach(b => b.classList.toggle('active', b === btn));
+    draw();
+  });
+  async function update() {
+    try {
+      const response = await fetch('/api/reports', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error();
+      const raw = await response.text();
+      if (raw === previous) return;
+      const data = JSON.parse(raw), run = data.run;
+      renderSecurity(data);
+      renderSecurity(data);
+      rows = data.rows;
+      get('ai-run').textContent = run.branch+' · Run '+run.id+' · '+run.conclusion;
+      get('ai-count').textContent = rows.length+' report rows'+(data.missing.length?' · incomplete':'');
+      get('report-source').textContent = [run.repo,run.branch,run.sha.slice(0,12),'Run '+run.id,'Attempt '+run.attempt,new Date(run.updated).toLocaleString()].join(' · ');
+      const trivy = rows.filter(r => r.tool === 'Trivy');
+      get('report-counts').textContent = (data.missing.length ? 'Incomplete reports · Missing '+data.missing.join(', ')+' · ' : '') + trivy.length + ' package findings · ' + new Set(trivy.map(r=>r.code)).size + ' unique vulnerability IDs · ' + 'Failed policy checks · ' + (rows.length-trivy.length);
+      get('finding-count').textContent = data.missing.length ? '—' : rows.length;
+      level.replaceChildren(new Option('All',''));
+      for (const value of new Set(rows.map(r => r.severity))) level.add(new Option(value,value));
+      draw(); previous = raw;
+    } catch {
+      renderSecurity(null);
+      renderSecurity(null);
+      get('ai-run').textContent = 'Report unavailable'; get('ai-count').textContent = ''; previous = undefined; rows = []; draw();
+      get('finding-count').textContent = '—';
+      get('report-source').textContent = 'Scanner reports unavailable. Retrying in 30 seconds.';
+      get('report-counts').textContent = get('report-status').textContent = '';
+    } finally { setTimeout(update,30000); }
+  }
+  update();
 });
