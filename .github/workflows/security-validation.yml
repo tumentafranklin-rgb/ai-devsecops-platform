@@ -1,0 +1,67 @@
+name: Sentinel Security Validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentinel-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-validation:
+    name: Security and regression validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Configure Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: JavaScript syntax validation
+        run: |
+          npm run check
+          node --check risk.js
+          node --check scripts/local-intent.js
+
+      - name: Automated regression tests
+        run: npm test
+
+      - name: Python syntax validation
+        run: |
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+
+          for path in sorted(Path("scripts").glob("*.py")):
+              ast.parse(path.read_text(), filename=str(path))
+              print(f"PASS: {path}")
+          PY
+
+      - name: Shell syntax validation
+        run: bash -n scripts/sync-actions.sh
+
+      - name: Secret scanning
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            zricethezav/gitleaks@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055 \
+            git /repo --redact --log-opts="--all"
+
+      - name: Docker image build
+        run: |
+          docker build \
+            --tag "sentinel:ci-${GITHUB_SHA}" .
