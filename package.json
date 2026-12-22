@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "check": "node --check app.js && node --check server.js && node --check scripts/send-sample-webhook.js",
-    "test": "node --test test/server.test.js",
+    "test": "node --test test/*.test.js",
     "sample:webhook": "node scripts/send-sample-webhook.js"
   }
 }

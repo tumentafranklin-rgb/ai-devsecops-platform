@@ -17,43 +17,118 @@
           <span class="brand-mark"><i></i><i></i><i></i></span>
           <span>SENTINEL<span class="brand-dot">.</span></span>
         </a>
-        <div class="workspace-switcher"><span class="avatar avatar-indigo">AC</span><span><b>Acme Cloud</b><small>Enterprise</small></span><span class="chevron">⌄</span></div>
+        <div class="workspace-switcher"><span class="avatar avatar-indigo">AC</span><span><b>Sentinel Lab</b><small>Enterprise</small></span><span class="chevron">⌄</span></div>
         <nav class="navigation">
           <p>Workspace</p>
           <a class="nav-item active" href="#overview" data-view-link="overview"><span>▦</span>Overview</a>
-          <a class="nav-item" href="#findings" data-view-link="findings"><span>◈</span>Findings <em id="finding-count">24</em></a>
+          <a class="nav-item" href="#findings" data-view-link="findings"><span>◈</span>Findings <em id="finding-count">—</em></a>
           <a class="nav-item" href="#pipelines" data-view-link="pipelines"><span>⇄</span>Pipelines</a>
           <a class="nav-item" href="#ai-copilot" data-view-link="ai-copilot"><span>✦</span>AI Copilot</a>
           <a class="nav-item" href="#assets" data-view-link="assets"><span>◫</span>Assets</a>
           <p>Governance</p>
           <a class="nav-item" href="#policies" data-view-link="policies"><span>⌘</span>Policies</a>
-          <a class="nav-item" href="#audit" data-view-link="audit"><span>◷</span>Audit trail</a>
+          <a class="nav-item" href="#exceptions" data-view-link="exceptions"><span>◇</span>Risk exceptions</a>
+<a class="nav-item" href="#audit" data-view-link="audit"><span>◷</span>Audit trail</a>
           <a class="nav-item" href="#integrations" data-view-link="integrations"><span>⊞</span>Integrations</a>
         </nav>
         <div class="sidebar-footer"><div class="help-card"><span class="sparkle">✦</span><b>Make every release safer</b><p>Connect a repository to begin continuous scanning.</p><button class="text-button" data-action="connect">Connect repo →</button></div><div class="user"><span class="avatar avatar-warm">FM</span><span><b>Frank Murphy</b><small>Security Admin</small></span><button class="more-button" aria-label="User menu">•••</button></div></div>
       </aside>
       <main class="main-content">
-        <header class="topbar"><button class="mobile-menu" aria-label="Open menu">☰</button><div class="breadcrumbs"><span>Acme Cloud</span><b>/</b><strong id="breadcrumb">Overview</strong></div><div class="topbar-actions"><button class="icon-button" aria-label="Search">⌕</button><button class="icon-button notification" aria-label="Notifications">♧<i></i></button><button class="primary-button" data-action="scan">+ Run scan</button></div></header>
+        <header class="topbar"><button class="mobile-menu" aria-label="Open menu">☰</button><div class="breadcrumbs"><span>Sentinel Lab</span><b>/</b><strong id="breadcrumb">Overview</strong></div><div class="topbar-actions"><button class="icon-button" aria-label="Search">⌕</button><button class="icon-button notification" aria-label="Notifications">♧<i></i></button><button class="primary-button" data-action="scan">+ Run scan</button></div></header>
 
         <section id="overview" class="view active-view">
-          <div class="page-heading"><div><span class="eyebrow">Security command center</span><h1>Good morning, Frank <span>✦</span></h1><p>Here’s your organization’s security posture at a glance.</p></div><div class="date-range"><span>◷</span> Last 30 days <b>⌄</b></div></div>
-          <section class="posture-banner"><div class="posture-orb"><div><strong>82</strong><small>/100</small></div></div><div class="posture-copy"><span class="status-label"><i></i> Strong security posture</span><h2>Your risk posture is improving</h2><p>Risk decreased <b>12%</b> since last month. Focus on resolving critical findings in production.</p></div><div class="posture-stats"><div><strong>3</strong><span>Critical</span><small class="bad">↑ 1 this week</small></div><div><strong>12</strong><span>High</span><small class="good">↓ 4 this week</small></div><div><strong>9</strong><span>Medium</span><small class="neutral">— no change</small></div></div><button class="outline-button" data-view-target="findings">View all findings <span>→</span></button></section>
-          <section class="metric-grid"><article class="metric-card"><div class="metric-title"><span>Open findings</span><span class="metric-icon purple">◈</span></div><strong>24</strong><p><b class="down">↓ 18%</b> vs. previous period</p><div class="mini-bars"><i style="height:32%"></i><i style="height:42%"></i><i style="height:36%"></i><i style="height:64%"></i><i style="height:44%"></i><i style="height:58%"></i><i style="height:28%"></i><i style="height:16%"></i></div></article><article class="metric-card"><div class="metric-title"><span>Mean time to remediate</span><span class="metric-icon blue">◴</span></div><strong>2.4 <small>days</small></strong><p><b class="down">↓ 0.8 days</b> vs. previous period</p><div class="line-chart"><svg viewBox="0 0 200 54" preserveAspectRatio="none"><path d="M0,17 C18,23 24,8 43,18 S69,35 86,26 S105,6 122,19 S146,28 162,38 S184,21 200,13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M0,17 C18,23 24,8 43,18 S69,35 86,26 S105,6 122,19 S146,28 162,38 S184,21 200,13 L200,54 L0,54Z" fill="currentColor" opacity=".09"/></svg></div></article><article class="metric-card"><div class="metric-title"><span>Pipeline pass rate</span><span class="metric-icon green">✓</span></div><strong>94.7<small>%</small></strong><p><b class="up">↑ 2.3%</b> vs. previous period</p><div class="progress-chart"><div><i style="width:95%"></i></div><span>1,248 successful deployments</span></div></article><article class="metric-card"><div class="metric-title"><span>AI remediation</span><span class="metric-icon amber">✦</span></div><strong>68<small>%</small></strong><p><b class="up">↑ 14%</b> acceptance rate</p><div class="ai-avatars"><span class="avatar avatar-indigo">JD</span><span class="avatar avatar-green">SL</span><span class="avatar avatar-orange">MK</span><span class="avatar-count">+28</span><small>suggestions accepted</small></div></article></section>
-          <section class="content-grid"><article class="panel findings-panel"><div class="panel-header"><div><h2>Priority findings</h2><p>Issues that need your attention</p></div><button class="text-button" data-view-target="findings">View all <span>→</span></button></div><div class="finding-list" id="priority-findings"></div></article><article class="panel activity-panel"><div class="panel-header"><div><h2>Recent activity</h2><p>Across your organization</p></div><button class="more-button" aria-label="More activity options">•••</button></div><ol class="activity-list"><li><span class="activity-icon scan">⌁</span><div><b>Security scan completed</b><p><span>payments-api</span> · main</p></div><time>8m ago</time></li><li><span class="activity-icon fix">✦</span><div><b>AI remediation pull request merged</b><p><span>web-platform</span> · PR #482</p></div><time>32m ago</time></li><li><span class="activity-icon policy">⌘</span><div><b>Policy updated by Sarah Lin</b><p><span>production-guardrails</span></p></div><time>1h ago</time></li><li><span class="activity-icon deploy">↑</span><div><b>Deployment approved</b><p><span>identity-service</span> · v2.14.0</p></div><time>2h ago</time></li></ol><button class="feed-button" data-view-target="audit">View activity feed <span>→</span></button></article></section>
-          <section class="panel pipeline-summary"><div class="panel-header"><div><h2>Pipeline health</h2><p>Latest runs across your repositories</p></div><button class="text-button" data-view-target="pipelines">View pipelines <span>→</span></button></div><div class="pipeline-table"><div class="table-head"><span>Repository</span><span>Branch</span><span>Last run</span><span>Security checks</span><span>Status</span></div><div class="table-row"><div class="repo-name"><span class="repo-icon">◆</span><b>payments-api</b></div><span class="mono">main</span><span>8 minutes ago</span><span><b>12/12</b> passed</span><span class="pill success">● Passed</span></div><div class="table-row"><div class="repo-name"><span class="repo-icon">◆</span><b>web-platform</b></div><span class="mono">release/2.8</span><span>32 minutes ago</span><span><b>11/12</b> passed</span><span class="pill warning">● Review needed</span></div><div class="table-row"><div class="repo-name"><span class="repo-icon">◆</span><b>identity-service</b></div><span class="mono">main</span><span>1 hour ago</span><span><b>12/12</b> passed</span><span class="pill success">● Passed</span></div></div></section>
+          <div class="page-heading"><div><span class="eyebrow">Security command center</span><h1>Good morning, Frank <span>✦</span></h1><p>Verified security evidence from the latest imported workflow.</p></div><div class="date-range"><span>◷</span> Last 30 days <b>⌄</b></div></div>
+
+<section class="panel" id="verified-security-panel"
+         style="padding:24px;margin-bottom:24px"
+         aria-live="polite">
+
+  <span class="eyebrow">External security authority</span>
+
+  <h2>Release Security Posture</h2>
+
+  <p id="security-decision">
+    BLOCK — Evidence not yet verified
+  </p>
+
+  <p id="security-release">Release authorization: NOT AUTHORIZED</p>
+
+  <div class="posture-stats">
+    <div>
+      <strong id="security-critical">—</strong>
+      <span>Critical</span>
+    </div>
+    <div>
+      <strong id="security-high">—</strong>
+      <span>High</span>
+    </div>
+    <div>
+      <strong id="security-fixable">—</strong>
+      <span>Fixable</span>
+    </div>
+    <div>
+      <strong id="security-unfixable">—</strong>
+      <span>No listed fix</span>
+    </div>
+  </div>
+
+  <hr>
+
+  <p id="security-integrity">Evidence integrity: Unverified</p>
+  <p id="security-recomputed">Policy recomputation: Unverified</p>
+  <p id="security-authority">External authority: Unverified</p>
+  <p id="security-provenance">Provenance authentication: Not established</p>
+  <p id="security-source">Workflow: Unavailable</p>
+
+
+</section>
+
+
+          <section class="content-grid"><article class="panel findings-panel"><div class="panel-header"><div><h2>Priority findings</h2><p>Issues that need your attention</p></div><button class="text-button" data-view-target="findings">View all <span>→</span></button></div><div class="finding-list" id="priority-findings"></div></article><article class="panel activity-panel"><div class="panel-header"><div><h2>Recent activity</h2><p>Across your organization</p></div><button class="more-button" aria-label="More activity options">•••</button></div><ol class="activity-list">
+          <li>
+            <div>
+              <b>Activity feed unavailable</b>
+              <p>Authenticated audit evidence is not established.</p>
+            </div>
+          </li>
+        </ol><button class="feed-button" data-view-target="audit">View activity feed <span>→</span></button></article></section>
+          <section class="panel pipeline-summary"><div class="panel-header"><div><h2>Pipeline health</h2><p>Latest runs across your repositories</p></div><button class="text-button" data-view-target="pipelines">View pipelines <span>→</span></button></div><div class="pipeline-table">
+          <p style="padding:20px">
+            Open Pipelines to inspect imported GitHub Actions
+            workflow results. Workflow success does not
+            establish release authorization.
+          </p>
+        </div></section>
         </section>
 
-        <section id="findings" class="view"><div class="page-heading"><div><span class="eyebrow">Vulnerability management</span><h1>Security findings</h1><p>Prioritize, investigate, and resolve risks across your software supply chain.</p></div><button class="primary-button" data-action="scan">+ Run scan</button></div><div class="filter-bar"><button class="filter active" data-filter="all">All <b>24</b></button><button class="filter" data-filter="critical">Critical <b>3</b></button><button class="filter" data-filter="high">High <b>12</b></button><button class="filter" data-filter="medium">Medium <b>9</b></button><div class="search-box">⌕ <input id="finding-search" placeholder="Search findings" /></div></div><section class="panel finding-table-panel"><div id="all-findings" class="all-findings"></div></section></section>
+        <section id="findings" class="view">
+  <div class="page-heading"><div><span class="eyebrow">GitHub Actions · Scan evidence</span><h1>Security findings</h1>
+    <p id="report-source">Loading reports…</p><p id="report-counts"></p></div></div>
+  <div class="filter-bar"><button class="filter active" data-scope="all">All</button><button class="filter" data-scope="Trivy">Trivy</button><button class="filter" data-scope="Checkov">Checkov</button>
+    <label>Severity <select id="report-level"><option value="">All</option></select></label>
+    <input id="finding-search" type="search" aria-label="Search findings" placeholder="CVE, package or policy"></div>
+  <p id="report-status" role="status"></p><section class="panel" id="all-findings"></section>
+</section>
+<section id="pipelines" class="view"><div class="page-heading"><div><span class="eyebrow">Continuous assurance</span><h1>Pipeline security</h1><p>GitHub Actions · Latest attempt per run · Up to 500 received runs</p></div><button class="primary-button" data-action="scan">+ Run scan</button></div><section class="pipeline-kpis"><div class="panel mini-kpi"><span>Stored runs</span><strong>—</strong></div><div class="panel mini-kpi"><span>Successful</span><strong>—</strong></div><div class="panel mini-kpi"><span>Failed</span><strong>—</strong></div></section><section class="panel large-pipeline"><div class="panel-header"><div><h2>Latest pipeline runs</h2><p>Workflow outcomes · Times show last update</p></div><button class="outline-button" data-view-target="policies">Manage policies</button></div><div aria-live="polite" id="pipeline-runs" class="run-list"></div></section></section>
 
-        <section id="pipelines" class="view"><div class="page-heading"><div><span class="eyebrow">Continuous assurance</span><h1>Pipeline security</h1><p>Security gates woven into every pull request, build, and deployment.</p></div><button class="primary-button" data-action="scan">+ Run scan</button></div><section class="pipeline-kpis"><div class="panel mini-kpi"><span>Runs this week</span><strong>1,318</strong><b class="up">↑ 8.4%</b></div><div class="panel mini-kpi"><span>Blocked releases</span><strong>7</strong><b class="down">↓ 3</b></div><div class="panel mini-kpi"><span>Policy coverage</span><strong>96%</strong><b class="up">↑ 4%</b></div></section><section class="panel large-pipeline"><div class="panel-header"><div><h2>Latest pipeline runs</h2><p>Enforced security checks and release decisions</p></div><button class="outline-button" data-view-target="policies">Manage policies</button></div><div id="pipeline-runs" class="run-list"></div></section></section>
-
-        <section id="ai-copilot" class="view"><div class="page-heading"><div><span class="eyebrow">Sentinel intelligence</span><h1>AI Copilot <span>✦</span></h1><p>Get contextual remediation guidance grounded in your code and policies.</p></div><span class="model-badge">● Sentinel Guard Model</span></div><section class="copilot-layout"><article class="panel copilot-chat"><div class="copilot-intro"><span class="copilot-symbol">✦</span><div><h2>How can I help secure your release?</h2><p>Ask about findings, policies, pipeline failures, or remediation plans.</p></div></div><div class="suggestion-grid"><button data-prompt="Explain the critical payment finding">Explain the critical payment finding</button><button data-prompt="Create a remediation plan for open critical findings">Create a remediation plan</button><button data-prompt="What is blocking production releases?">What is blocking releases?</button></div><div id="chat-messages" class="chat-messages"><div class="message assistant-message"><span>✦</span><p>I’ve analyzed the current workspace. There are <b>3 critical findings</b>; the most urgent is an exposed Stripe live secret in <code>payments-api</code>. I can create a safe remediation plan or draft a pull request.</p></div></div><form id="copilot-form" class="copilot-composer"><input id="copilot-input" aria-label="Ask Sentinel AI" placeholder="Ask Sentinel anything about your security posture..."/><button class="primary-button" type="submit">Send <span>↑</span></button></form><p class="ai-notice">✦ AI responses are grounded in your connected workspace context. Review changes before merging.</p></article><aside class="panel copilot-context"><div class="panel-header"><div><h2>Active context</h2><p>Grounding this session</p></div></div><div class="context-item"><span class="context-icon critical">!</span><div><b>Critical secret exposure</b><small>payments-api · main</small></div><span class="context-check">✓</span></div><div class="context-item"><span class="context-icon policy-icon">⌘</span><div><b>Production guardrails</b><small>12 policies applied</small></div><span class="context-check">✓</span></div><div class="context-item"><span class="context-icon repo-context">◆</span><div><b>3 connected repositories</b><small>Latest scan: 8m ago</small></div><span class="context-check">✓</span></div><hr/><h3>Suggested action</h3><div class="action-card"><span>✦</span><div><b>Generate remediation PR</b><p>Rotate the exposed secret and update repository history protection.</p><button class="text-button" data-action="remediate">Generate plan →</button></div></div></aside></section></section>
+        <section id="ai-copilot" class="view"><div class="page-heading"><div><span class="eyebrow">Sentinel intelligence</span><h1>AI Copilot <span>✦</span></h1><p>Explore imported scanner findings and workflow results.</p></div><span class="model-badge">● Qwen3 4B · Local</span></div><section class="copilot-layout"><article class="panel copilot-chat"><div class="copilot-intro"><span class="copilot-symbol">✦</span><div><h2>How can I help secure your release?</h2><p>Filter by one severity or finding ID.</p></div></div><div class="suggestion-grid"><button data-prompt="Summarize HIGH findings">Show HIGH findings</button><button data-prompt="How do I fix these findings?">Plan remediation</button><button data-prompt="What is the release status?">Check release status</button></div><div id="chat-messages" class="chat-messages" aria-live="polite"><div class="message assistant-message"><span>✦</span><p>Ask about the imported report or enter a CVE ID. Each answer includes the workflow run.</p></div></div><form id="copilot-form" class="copilot-composer"><input id="copilot-input" maxlength="500" aria-label="Ask Sentinel AI" placeholder="Ask Sentinel anything about your security posture..."/><button class="primary-button" type="submit">Send <span>↑</span></button></form><p class="ai-notice">✦ Review recommendations before acting. Never enter credentials.</p></article><aside class="panel copilot-context"><div class="panel-header"><h2>Report context</h2></div><div class="context-item"><div><b id="ai-run">Loading report…</b><small id="ai-count"></small></div></div><div class="context-item"><div><b>Read-only guidance</b><small>Qwen3 classifies your question locally. Findings come from the imported scanner reports.</small></div></div><div class="context-item"><a href="#findings">Review findings →</a></div></aside></section></section>
 
         <section id="assets" class="view"><div class="page-heading"><div><span class="eyebrow">Attack surface</span><h1>Software assets</h1><p>Repositories and services continuously protected by Sentinel.</p></div><button class="primary-button" data-action="connect">+ Connect repository</button></div><section id="asset-grid" class="asset-grid"></section></section>
 
         <section id="policies" class="view"><div class="page-heading"><div><span class="eyebrow">Policy as code</span><h1>Security policies</h1><p>Define non-negotiable controls for code, dependencies, and releases.</p></div><button class="primary-button" data-action="policy">+ Create policy</button></div><section id="policy-list" class="panel policy-list"></section></section>
 
-        <section id="audit" class="view"><div class="page-heading"><div><span class="eyebrow">Evidence & compliance</span><h1>Audit trail</h1><p>Searchable, tamper-evident evidence of security and delivery decisions.</p></div><button class="outline-button" data-action="export">⇩ Export evidence</button></div><section class="panel audit-panel"><div id="audit-list" class="audit-list"></div></section></section>
+        <section id="exceptions" class="view">
+<div class="page-heading"><div><span class="eyebrow">Governance · Read-only</span><h1>Risk exceptions</h1><p>Inspect unresolved findings. Local release authorization is disabled.</p></div><button class="risk-btn" id="risk-refresh">Refresh</button></div>
+<div class="panel risk-box"><h2 id="risk-state">Local release authorization disabled</h2><p id="risk-source"></p></div>
+<div class="risk-grid"><form class="panel risk-box" id="risk-form" hidden inert><h2>Request an exception</h2><p>Local exception requests are disabled. Exceptions require external authority verification.</p>
+<label>Finding and package<select required name="key" id="risk-key"></select></label>
+<label>Requested by<input name="requester" required maxlength="80" autocomplete="off"></label>
+<label>Business justification<textarea name="reason" required maxlength="500" rows="3" placeholder="Why must this release proceed?"></textarea></label>
+<label>Compensating controls<textarea name="controls" required maxlength="500" rows="3" placeholder="Describe the safeguards and how they were verified."></textarea></label>
+<label>Expires in your local time<input name="expires" type="datetime-local" required></label>
+<button class="risk-btn" id="risk-submit" disabled>Submit for review</button><p role="status" id="risk-message"></p></form>
+<article class="panel risk-box"><h2>Review history</h2><p>Historical local records are informational only and cannot authorize releases.</p><div id="risk-log"></div></article></div></section>
+<section id="audit" class="view"><div class="page-heading"><div><span class="eyebrow">Evidence & compliance</span><h1>Audit trail</h1><p>Imported security and delivery records. Cryptographic audit authentication is not established.</p></div><button class="outline-button" data-action="export">⇩ Export evidence</button></div><section class="panel audit-panel"><div id="audit-list" class="audit-list"></div></section></section>
 
         <section id="integrations" class="view"><div class="page-heading"><div><span class="eyebrow">Connected ecosystem</span><h1>Integrations</h1><p>Bring security context together from the tools your teams already use.</p></div><button class="primary-button" data-action="connect">+ Add integration</button></div><section id="integration-grid" class="integration-grid"></section></section>
       </main>
